@@ -1,4 +1,3 @@
-import { createRequire } from "node:module";
 import { errorMessage } from "../../lib/errors.ts";
 import { logger } from "../../lib/log.ts";
 import { clamp } from "../../lib/numbers.ts";
@@ -15,6 +14,7 @@ import {
 } from "../constants.ts";
 import { playableDevices } from "../devices/playable.ts";
 import { useKeepAliveAgent } from "./https-agent.ts";
+import { loadRemote } from "./load-remote.ts";
 import { ReconnectTimer } from "./reconnect-timer.ts";
 import { redact } from "./redact.ts";
 import { remoteInitOptions } from "./remote-options.ts";
@@ -27,13 +27,7 @@ import type {
   RemoteFactory,
 } from "../types.ts";
 
-const require = createRequire(import.meta.url);
 useKeepAliveAgent();
-
-function loadRemote(): AlexaRemoteInstance {
-  const AlexaRemote = require("alexa-remote2") as new () => AlexaRemoteInstance;
-  return new AlexaRemote();
-}
 
 export class AlexaController {
   readonly commands: CommandQueue;
@@ -112,6 +106,7 @@ export class AlexaController {
     if (!remote || !this.ready || Date.now() - this.lastWarmAt < WARM_MIN_INTERVAL_MS) return;
     this.lastWarmAt = Date.now();
     remote.checkAuthentication((authenticated, err) => {
+      if (remote !== this.remote) return;
       const error = err ? redact(errorMessage(err)) : undefined;
       if (authenticated) remote.lastAuthCheck = Date.now();
       else if (authenticated === null) this.log.debug("login check failed", { error });
@@ -196,11 +191,15 @@ export class AlexaController {
     this.setState({ status: "connecting" });
     remote.on("cookie", () => this.saveSession(remote));
     remote.init(remoteInitOptions(amazonPage, session, proxy, this.log), (err) => {
-      if (remote !== this.remote) return;
-      if (!err) this.onConnected(remote, interactive);
+      if (remote !== this.remote) this.discard(remote, err);
+      else if (!err) this.onConnected(remote, interactive);
       else if (interactive) this.onLoginError(errorMessage(err));
       else this.onRenewalError(errorMessage(err));
     });
+  }
+
+  private discard(remote: AlexaRemoteInstance, err: Error | null | undefined): void {
+    if (err && LOGIN_URL_PATTERN.test(errorMessage(err))) remote.stopProxyServer();
   }
 
   private onLoginError(message: string): void {

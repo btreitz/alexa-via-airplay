@@ -12,17 +12,19 @@ const LOGIN_ERROR =
   "Please open http://undefined:46041/ with your browser and login to Amazon. The cookie will be output here after successfull login.";
 const MINUTE = 60_000;
 
-function fakeRemote(result: Error | null) {
+function fakeRemote(result: Error | null | "pending") {
   return Object.assign(new EventEmitter(), {
     serialNumbers: {},
     lastAuthCheck: null as number | null,
     options: undefined as Record<string, unknown> | undefined,
     authenticated: true as boolean | null,
+    finishInit: (_err: Error | null) => {},
     stops: 0,
     proxyStops: 0,
     init(options: Record<string, unknown>, cb: (err: Error | null) => void) {
       this.options = options;
-      cb(result);
+      this.finishInit = cb;
+      if (result !== "pending") cb(result);
     },
     checkAuthentication(cb: (authenticated: boolean | null) => void) {
       cb(this.authenticated);
@@ -59,7 +61,7 @@ function sessionFile(t: TestContext): string {
   return file;
 }
 
-function harness(t: TestContext, results: (Error | null)[]) {
+function harness(t: TestContext, results: (Error | null | "pending")[]) {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"], now: Date.UTC(2026, 11, 6) });
   const remotes: FakeRemote[] = [];
   const controller = new AlexaController(sessionFile(t), () => {
@@ -175,4 +177,27 @@ test("keepWarm reconnects when Amazon rejects the session, not on network errors
   controller.keepWarm();
   assert.equal(remotes.length, 2);
   assert.equal(controller.state.status, "ready");
+});
+
+test("a late login check from a replaced remote doesn't reconnect again", (t) => {
+  const { controller, remotes } = harness(t, [null, null]);
+  controller.resume("amazon.de");
+  let answer: (authenticated: boolean | null) => void = () => {};
+  remotes[0].checkAuthentication = (cb) => (answer = cb);
+  controller.keepWarm();
+  t.mock.timers.tick(SESSION_REFRESH_MS);
+  assert.equal(remotes.length, 2);
+  answer(false);
+  assert.equal(remotes.length, 2);
+  assert.equal(controller.state.status, "ready");
+});
+
+test("a connect cut off by logout closes the login proxy it starts later", (t) => {
+  const { controller, remotes } = harness(t, ["pending"]);
+  controller.resume("amazon.de");
+  controller.logout();
+  const proxyStops = remotes[0].proxyStops;
+  remotes[0].finishInit(new Error(LOGIN_ERROR));
+  assert.equal(remotes[0].proxyStops, proxyStops + 1);
+  assert.equal(controller.state.status, "logged-out");
 });
