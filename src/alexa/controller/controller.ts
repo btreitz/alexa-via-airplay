@@ -112,25 +112,21 @@ export class AlexaController {
     if (!remote || !this.ready || Date.now() - this.lastWarmAt < WARM_MIN_INTERVAL_MS) return;
     this.lastWarmAt = Date.now();
     remote.checkAuthentication((authenticated, err) => {
+      const error = err ? redact(errorMessage(err)) : undefined;
       if (authenticated) remote.lastAuthCheck = Date.now();
-      else this.onAuthCheckFailed(authenticated, err);
+      else if (authenticated === null) this.log.debug("login check failed", { error });
+      else {
+        this.log.warn("Amazon no longer accepts the session, renewing", { error });
+        this.reconnect();
+      }
     });
-  }
-
-  private onAuthCheckFailed(authenticated: false | null, err: unknown): void {
-    const error = err ? redact(errorMessage(err)) : undefined;
-    if (authenticated === null) {
-      this.log.debug("login check failed", { error });
-      return;
-    }
-    this.log.warn("Amazon no longer accepts the session, renewing", { error });
-    this.reconnect();
   }
 
   private reconnect(): void {
     if (!this.amazonPage || !this.hasSession) return;
-    if (this.ready && Date.now() - this.commands.lastSentAt < REFRESH_QUIET_MS) {
-      this.timer.schedule(REFRESH_QUIET_MS, () => this.reconnect());
+    const quietIn = this.commands.lastSentAt + REFRESH_QUIET_MS - Date.now();
+    if (this.ready && quietIn > 0) {
+      this.timer.schedule(quietIn, () => this.reconnect());
       return;
     }
     this.connect(this.amazonPage, undefined);
@@ -201,15 +197,10 @@ export class AlexaController {
     remote.on("cookie", () => this.saveSession(remote));
     remote.init(remoteInitOptions(amazonPage, session, proxy, this.log), (err) => {
       if (remote !== this.remote) return;
-      if (err) this.onConnectError(err, interactive);
-      else this.onConnected(remote, interactive);
+      if (!err) this.onConnected(remote, interactive);
+      else if (interactive) this.onLoginError(errorMessage(err));
+      else this.onRenewalError(errorMessage(err));
     });
-  }
-
-  private onConnectError(err: Error, interactive: boolean): void {
-    const message = errorMessage(err);
-    if (interactive) this.onLoginError(message);
-    else this.onRenewalError(message);
   }
 
   private onLoginError(message: string): void {
@@ -225,13 +216,6 @@ export class AlexaController {
 
   private onRenewalError(message: string): void {
     this.shutdown();
-    if (!this.hasSession) {
-      this.setState({
-        status: "error",
-        error: "The Amazon session is no longer valid. Sign in again.",
-      });
-      return;
-    }
     const retryMs = this.timer.retry(() => this.reconnect());
     const minutes = Math.round(retryMs / 60_000);
     this.log.warn("session renewal failed", { error: redact(message), retryInMin: minutes });
