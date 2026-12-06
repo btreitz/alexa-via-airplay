@@ -23,3 +23,12 @@ test("only real speakers are offered", () => {
     ["1"],
   );
 });
+
+test("each Echo carries its language", () => {
+  const [german, unknown] = playableDevices([
+    { ...device("1", "ECHO", ["AUDIO_PLAYER"]), preferences: { locale: "de-de" } },
+    device("2", "ECHO", ["AUDIO_PLAYER"]),
+  ]);
+  assert.equal(german.locale, "de-DE");
+  assert.equal(unknown.locale, null);
+});

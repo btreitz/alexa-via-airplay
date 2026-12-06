@@ -1,3 +1,4 @@
+import { LOCALES } from "@bridge/alexa/language/constants.ts";
 import type { DeviceView, ReceiverView } from "@/lib/api";
 import type { EchoRow } from "@/lib/types";
 
@@ -7,6 +8,7 @@ function orphanRow(receiver: ReceiverView): EchoRow {
     name: receiver.echoName || receiver.serial,
     online: null,
     model: receiver.echoModel ?? null,
+    locale: null,
     receiver,
   };
 }
@@ -18,6 +20,7 @@ export function echoRows(devices: DeviceView[], receivers: ReceiverView[]): Echo
     name: d.name,
     online: d.online,
     model: d.model,
+    locale: d.locale,
     receiver: bySerial.get(d.serial),
   }));
   const listed = new Set(rows.map((row) => row.serial));
@@ -32,5 +35,6 @@ export function onlineLabel(online: boolean | null): string {
 }
 
 export function echoDetails(row: EchoRow): string {
-  return [row.model, onlineLabel(row.online)].filter(Boolean).join(" · ");
+  const language = row.locale ? LOCALES[row.locale].name : null;
+  return [row.model, language, onlineLabel(row.online)].filter(Boolean).join(" · ");
 }

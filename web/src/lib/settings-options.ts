@@ -1,4 +1,5 @@
-import type { CatchUp, Preset } from "@/lib/api";
+import { LOCALES, SKILL_LOCALES } from "@bridge/alexa/language/constants.ts";
+import type { CatchUp, Preset, SkillLocale } from "@/lib/api";
 
 export const CATCH_UP_OPTIONS: { value: CatchUp; label: string }[] = [
   { value: "quiet", label: "In pauses and silence" },
@@ -38,3 +39,13 @@ export function presetDescription(preset: Preset): string {
   if (preset === "custom") return option.description;
   return `${option.description} The pause and catch-up below follow it; choose Custom to change them.`;
 }
+
+export const AUTOMATIC_LANGUAGE = "automatic";
+
+export const ECHO_LANGUAGE_OPTIONS: {
+  value: SkillLocale | typeof AUTOMATIC_LANGUAGE;
+  label: string;
+}[] = [
+  { value: AUTOMATIC_LANGUAGE, label: "Each Echo's own language" },
+  ...SKILL_LOCALES.map((locale) => ({ value: locale, label: LOCALES[locale].name })),
+];

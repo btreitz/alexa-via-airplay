@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { HREF, SKILL_PARTS } from "@/lib/constants";
-import type { ReceiverView } from "@/lib/api";
+import type { ReceiverView, SkillLocale } from "@/lib/api";
 
 export type Tone = "ok" | "warn" | "bad";
 
@@ -25,6 +25,7 @@ export interface EchoRow {
   name: string;
   online: boolean | null;
   model: string | null;
+  locale: SkillLocale | null;
   receiver?: ReceiverView;
 }
 

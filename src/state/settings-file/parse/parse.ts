@@ -3,6 +3,7 @@ import type { State } from "../../types.ts";
 import {
   parseAmazonPage,
   parseDeviceMap,
+  parseEchoLocale,
   parseInvocationName,
   parsePlayback,
   parsePublicUrl,
@@ -23,6 +24,7 @@ export function parseSettingsFile(input: unknown): { state: State; summary: Impo
   parseVersion(raw, problems);
   parseSigningSecret(raw, state, problems);
   parseInvocationName(raw, state, problems);
+  parseEchoLocale(raw, state, problems);
   parsePublicUrl(raw, state, problems);
   parseAmazonPage(raw, state, problems);
   parsePlayback(raw, state, problems);

@@ -2,6 +2,7 @@
 
 import { AmazonAccountSettings } from "@/components/settings/groups/amazon-account";
 import { ExportSettings } from "@/components/settings/groups/export";
+import { LanguageSettings } from "@/components/settings/groups/language";
 import { PlaybackSettings } from "@/components/settings/groups/playback";
 import { SecuritySettings } from "@/components/settings/groups/security";
 import { ViewHeader } from "@/components/common/layout/view-header";
@@ -18,6 +19,7 @@ export function SettingsPage() {
       <ViewHeader eyebrow="Bridge" title="Settings" description="Changes apply immediately." />
       <div className="space-y-8">
         <PlaybackSettings settings={status.settings} save={save} />
+        <LanguageSettings settings={status.settings} save={save} />
         <SecuritySettings settings={status.settings} save={save} />
         <ExportSettings />
         <AmazonAccountSettings status={status} />

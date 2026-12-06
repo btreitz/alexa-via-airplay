@@ -13,6 +13,7 @@ function sample(): State {
     publicUrlVerifiedAt: "2026-10-20T10:00:00.000Z",
     amazonPage: "amazon.de",
     invocationName: "my sound bridge",
+    echoLocale: "de-DE",
     preset: "custom",
     idleTimeoutSeconds: 90,
     forwardVolume: false,
@@ -106,4 +107,9 @@ test("a missing AirPlay device ID is derived from the serial", () => {
     receivers: [{ serial: "G0922J0624471P3C", name: "Bath", port: 7000 }],
   });
   assert.match(state.receivers[0].airplayDeviceId, /^[0-9A-F]{12}$/);
+});
+
+test("an unknown Echo language is reported", () => {
+  const { signingSecret } = sample();
+  assert.throws(() => parseSettingsFile({ signingSecret, echoLocale: "xx-XX" }), /echoLocale/);
 });

@@ -1,4 +1,5 @@
 import { CATCH_UP_MODES } from "../../../airplay/constants.ts";
+import { SKILL_LOCALES } from "../../../alexa/language/constants.ts";
 import { validateInvocationName } from "../../../alexa/skill/invocation.ts";
 import type { Bridge } from "../../../bridge/bridge.ts";
 import { normalizeBaseUrl } from "../../../public/url/base-url.ts";
@@ -9,6 +10,7 @@ import {
   IDLE_TIMEOUT_RANGE,
   isCatchUp,
   isPreset,
+  isSkillLocale,
   isValidIdleTimeout,
 } from "../../../state/validation.ts";
 import { HttpError } from "../../http/http-error.ts";
@@ -26,6 +28,13 @@ function publicUrlChange(bridge: Bridge, value: unknown): StateChange {
     }
     s.publicBaseUrl = url;
   };
+}
+
+function echoLocaleChange(value: unknown): StateChange {
+  if (value !== null && !isSkillLocale(value)) {
+    throw new HttpError(400, `Echo language must be null or one of ${SKILL_LOCALES.join(", ")}`);
+  }
+  return (s) => (s.echoLocale = value ?? undefined);
 }
 
 function presetChanges(body: Body, current: State): StateChange[] {
@@ -61,6 +70,7 @@ export function settingsChanges(bridge: Bridge, body: Body): StateChange[] {
     const name = validateInvocationName(String(body.invocationName));
     changes.push((s) => (s.invocationName = name));
   }
+  if (body.echoLocale !== undefined) changes.push(echoLocaleChange(body.echoLocale));
   changes.push(...presetChanges(body, bridge.store.get()));
   for (const key of ["restrictToHomeIp", "forwardVolume"] as const) {
     if (body[key] === undefined) continue;

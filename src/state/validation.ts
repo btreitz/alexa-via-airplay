@@ -1,6 +1,8 @@
 import { CATCH_UP_MODES } from "../airplay/constants.ts";
 import type { CatchUp } from "../airplay/types.ts";
 import { AMAZON_PAGES } from "../alexa/constants.ts";
+import { SKILL_LOCALES } from "../alexa/language/constants.ts";
+import type { SkillLocale } from "../alexa/types.ts";
 import { isIntInRange } from "../lib/numbers.ts";
 import {
   MAX_IDLE_TIMEOUT_SECONDS,
@@ -33,6 +35,10 @@ export function isPreset(value: unknown): value is Preset {
 
 export function isAmazonPage(value: unknown): value is string {
   return (AMAZON_PAGES as readonly unknown[]).includes(value);
+}
+
+export function isSkillLocale(value: unknown): value is SkillLocale {
+  return (SKILL_LOCALES as readonly unknown[]).includes(value);
 }
 
 export function isValidSigningSecret(value: unknown): value is string {

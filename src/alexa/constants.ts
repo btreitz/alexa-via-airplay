@@ -30,8 +30,8 @@ export const PROXY_LISTEN_BIND = "0.0.0.0";
 
 export const SKILL_REPORT_TIMEOUT_MS = 1500;
 export const MAX_INVOCATION_NAME_LENGTH = 50;
-export const RESERVED_INVOCATION_WORDS = /\b(alexa|amazon|echo|skill|app)\b/;
-export const PLAY_INTENT_SAMPLES = ["play", "start", "start playing", "resume playing"];
+export const INVOCATION_WORD = /^\p{L}[\p{L}\p{M}']*$/u;
+export const UNSPACED_SCRIPT = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
 export const BUILT_IN_INTENTS = [
   "AMAZON.CancelIntent",
   "AMAZON.HelpIntent",

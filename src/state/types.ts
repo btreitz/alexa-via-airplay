@@ -1,4 +1,5 @@
 import type { CatchUp } from "../airplay/types.ts";
+import type { SkillLocale } from "../alexa/types.ts";
 
 export type Preset = "low-latency" | "balanced" | "uninterrupted" | "custom";
 
@@ -19,6 +20,7 @@ export interface State {
   signingSecret: string;
   publicBaseUrl?: string;
   invocationName: string;
+  echoLocale?: SkillLocale;
   amazonPage?: string;
   receivers: ReceiverEntry[];
   deviceMap: Record<string, string>;

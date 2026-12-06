@@ -34,6 +34,7 @@ export function SkillStep({ part }: { part: SkillPart }) {
     SKILL_PARTS_WITH_FILES.includes(part),
     settings?.publicBaseUrl,
     settings?.invocationName,
+    setup?.status.skillLocales,
   );
   if (!setup || !settings) return null;
   const { steps } = setup;
@@ -64,7 +65,12 @@ export function SkillStep({ part }: { part: SkillPart }) {
     <>
       <SkillHeader />
       <PartTabs part={index} />
-      <SkillPartContent part={part} skill={skill} invocationName={settings.invocationName} />
+      <SkillPartContent
+        part={part}
+        skill={skill}
+        invocationName={settings.invocationName}
+        skillLocales={setup.status.skillLocales}
+      />
       <StepFooter
         back={
           previous ? { label: previous.label, href: skillPartHref(previous.slug) } : AMAZON_STEP

@@ -3,7 +3,7 @@ import { skillIndexJs } from "../../alexa/skill/index-js.ts";
 import { launchPhrase } from "../../alexa/skill/invocation.ts";
 import type { Bridge } from "../../bridge/bridge.ts";
 import { streamUrl } from "../../public/url/base-url.ts";
-import type { SkillResponse } from "../api-types.ts";
+import type { SkillLanguage, SkillResponse } from "../api-types.ts";
 import { HttpError } from "../http/http-error.ts";
 import type { Router } from "../http/router.ts";
 import type { UiContext } from "../types.ts";
@@ -14,6 +14,14 @@ function requirePublicBaseUrl(bridge: Bridge): string {
   return base;
 }
 
+function skillLanguages(bridge: Bridge, invocationName: string): SkillLanguage[] {
+  return bridge.skillLocales().map((locale) => ({
+    locale,
+    launchPhrase: launchPhrase(invocationName, locale),
+    interactionModel: interactionModel(invocationName, locale),
+  }));
+}
+
 export function registerSkillRoutes(router: Router, { bridge, publicServer }: UiContext): void {
   router.add("GET", "/api/skill", (): SkillResponse => {
     const publicBaseUrl = requirePublicBaseUrl(bridge);
@@ -21,9 +29,8 @@ export function registerSkillRoutes(router: Router, { bridge, publicServer }: Ui
     return {
       streamUrl: streamUrl(publicBaseUrl),
       invocationName,
-      launchPhrase: launchPhrase(invocationName),
-      indexJs: skillIndexJs({ publicBaseUrl, secret: signingSecret, invocationName }),
-      interactionModel: interactionModel(invocationName),
+      indexJs: skillIndexJs({ publicBaseUrl, secret: signingSecret }),
+      languages: skillLanguages(bridge, invocationName),
     };
   });
 

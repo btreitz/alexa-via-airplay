@@ -1,4 +1,5 @@
 import { AUDIO_PLAYER_CAPABILITY, EXCLUDED_DEVICE_FAMILIES } from "../constants.ts";
+import { normalizeLocale } from "../language/locale.ts";
 import { modelName } from "./models.ts";
 import type { AlexaDevice, AlexaDeviceRaw } from "../types.ts";
 
@@ -17,6 +18,7 @@ function toDevice(device: AlexaDeviceRaw): AlexaDevice {
     type: device.deviceType,
     model: modelName(device.deviceType),
     online: device.online,
+    locale: normalizeLocale(device.preferences?.locale),
   };
 }
 
