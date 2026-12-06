@@ -6,11 +6,15 @@ export class CommandQueue {
   gapMs: number;
   private readonly send: SendCommand;
   private readonly queues = new Map<string, SerialQueue>();
-  private lastSentAt = 0;
+  private lastSent = 0;
 
   constructor(send: SendCommand, gapMs = VOLUME_GAP_MS) {
     this.send = send;
     this.gapMs = gapMs;
+  }
+
+  get lastSentAt(): number {
+    return this.lastSent;
   }
 
   enqueue(serial: string, command: string, value: unknown, first: boolean): Promise<void> {
@@ -51,13 +55,13 @@ export class CommandQueue {
 
   private async dispatch(serial: string, item: QueuedCommand): Promise<void> {
     if (!item.first) await this.waitForGap();
-    this.lastSentAt = Date.now();
+    this.lastSent = Date.now();
     await this.send(serial, item.command, item.value);
   }
 
   private async waitForGap(): Promise<void> {
     for (;;) {
-      const wait = this.lastSentAt + this.gapMs - Date.now();
+      const wait = this.lastSent + this.gapMs - Date.now();
       if (wait <= 0) return;
       await sleep(wait);
     }

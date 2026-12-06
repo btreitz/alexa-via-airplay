@@ -28,6 +28,8 @@ export interface AlexaRemoteInstance extends EventEmitter {
   stop(): void;
 }
 
+export type RemoteFactory = () => AlexaRemoteInstance;
+
 export interface AlexaDevice {
   serial: string;
   name: string;

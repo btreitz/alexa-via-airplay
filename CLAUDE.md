@@ -118,6 +118,12 @@ BRIDGE_URL=http://localhost:8098 pnpm dev:web
 - `docker-compose.yml` passes each user-facing environment variable explicitly (`VAR: ${VAR:-}`).
   A new variable must be added there and to `.env.example`; empty values count as unset.
 
+## Pull requests
+
+Every PR description follows [.github/pull_request_template.md](.github/pull_request_template.md):
+**Summary** (one paragraph), **Why** (the core problem or purpose in plain words) and
+**Evidence** (the tests, by file and name, that prove the change works). No checklist.
+
 ## Never commit
 
 Secrets, `.env`, the `data/` folder, Amazon cookies, signing secrets or
