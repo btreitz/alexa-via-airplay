@@ -83,6 +83,7 @@ test("settings are validated", async () => {
   assert.equal((await put({ idleTimeoutSeconds: 5 })).status, 400);
   assert.equal((await put({ publicBaseUrl: "http://plain.example.com" })).status, 400);
   assert.equal((await put({ invocationName: "alexa" })).status, 400);
+  assert.equal((await put({ invocationName: "start my speaker" })).status, 400);
   assert.equal((await put({ echoLocale: "xx-XX" })).status, 400);
   assert.equal(
     (

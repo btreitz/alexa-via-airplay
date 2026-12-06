@@ -1,6 +1,6 @@
 import { CATCH_UP_MODES } from "../../../airplay/constants.ts";
 import { SKILL_LOCALES } from "../../../alexa/language/constants.ts";
-import { validateInvocationName } from "../../../alexa/skill/invocation.ts";
+import { validateNewInvocationName } from "../../../alexa/skill/invocation.ts";
 import type { Bridge } from "../../../bridge/bridge.ts";
 import { normalizeBaseUrl } from "../../../public/url/base-url.ts";
 import { PRESETS } from "../../../state/constants.ts";
@@ -67,7 +67,7 @@ export function settingsChanges(bridge: Bridge, body: Body): StateChange[] {
   const changes: StateChange[] = [];
   if (body.publicBaseUrl !== undefined) changes.push(publicUrlChange(bridge, body.publicBaseUrl));
   if (body.invocationName !== undefined) {
-    const name = validateInvocationName(String(body.invocationName));
+    const name = validateNewInvocationName(String(body.invocationName));
     changes.push((s) => (s.invocationName = name));
   }
   if (body.echoLocale !== undefined) changes.push(echoLocaleChange(body.echoLocale));

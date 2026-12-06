@@ -5,7 +5,11 @@ import vm from "node:vm";
 import { verifyEventSignature, verifySignature } from "../../src/public/request/signing.ts";
 import { skillIndexJs } from "../../src/alexa/skill/index-js.ts";
 import { interactionModel } from "../../src/alexa/skill/interaction-model.ts";
-import { launchPhrase, validateInvocationName } from "../../src/alexa/skill/invocation.ts";
+import {
+  launchPhrase,
+  validateInvocationName,
+  validateNewInvocationName,
+} from "../../src/alexa/skill/invocation.ts";
 import type { SkillLocale } from "../../src/alexa/types.ts";
 import { normalizeBaseUrl } from "../../src/public/url/base-url.ts";
 
@@ -225,13 +229,29 @@ test("invocation names Alexa would reject or misread are refused", () => {
     "alexa bridge",
     "my echo speaker",
     "sound bridge app",
-    "open sound bridge",
-    "öffne klang brücke",
+    "alexa's speaker",
+    "amazon’s music box",
+    "l'echo du salon",
+    "l'app du salon",
     "アレクサスピーカー",
     "a".repeat(30) + " " + "b".repeat(30),
   ]) {
     assert.throws(() => validateInvocationName(name), Error, name);
   }
+  assert.equal(validateInvocationName("john's speaker"), "john's speaker");
+});
+
+test("new names must not contain launch words; saved ones keep working", () => {
+  for (const name of [
+    "open sound bridge",
+    "start my speaker",
+    "öffne klang brücke",
+    "sage radio",
+  ]) {
+    assert.throws(() => validateNewInvocationName(name), /start skills/, name);
+    assert.equal(validateInvocationName(name), name);
+  }
+  assert.equal(validateNewInvocationName("l'enceinte du salon"), "l'enceinte du salon");
 });
 
 test("public base URL must be https without query", () => {

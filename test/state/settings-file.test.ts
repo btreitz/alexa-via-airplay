@@ -113,3 +113,10 @@ test("an unknown Echo language is reported", () => {
   const { signingSecret } = sample();
   assert.throws(() => parseSettingsFile({ signingSecret, echoLocale: "xx-XX" }), /echoLocale/);
 });
+
+test("a name saved under older, looser rules still imports", () => {
+  const { signingSecret } = sample();
+  const { state } = parseSettingsFile({ signingSecret, invocationName: "start my speaker" });
+  assert.equal(state.invocationName, "start my speaker");
+  assert.throws(() => parseSettingsFile({ signingSecret, invocationName: "alexa's speaker" }));
+});
