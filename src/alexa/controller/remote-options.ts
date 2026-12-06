@@ -24,6 +24,7 @@ export function remoteInitOptions(
     usePushConnection: false,
     bluetooth: false,
     notifications: false,
+    cookieRefreshInterval: 0,
     logger: (message: string) => log.debug(redact(message)),
   };
 }

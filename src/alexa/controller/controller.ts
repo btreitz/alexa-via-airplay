@@ -9,29 +9,47 @@ import {
   LOGIN_URL_PATTERN,
   MAX_VOLUME,
   MIN_VOLUME,
+  REFRESH_QUIET_MS,
+  SESSION_REFRESH_MS,
   WARM_MIN_INTERVAL_MS,
 } from "../constants.ts";
 import { playableDevices } from "../devices/playable.ts";
 import { useKeepAliveAgent } from "./https-agent.ts";
+import { ReconnectTimer } from "./reconnect-timer.ts";
 import { redact } from "./redact.ts";
 import { remoteInitOptions } from "./remote-options.ts";
 import { SessionFile } from "./session-file.ts";
-import type { AlexaDevice, AlexaRemoteInstance, AlexaState, LoginProxy } from "../types.ts";
+import type {
+  AlexaDevice,
+  AlexaRemoteInstance,
+  AlexaState,
+  LoginProxy,
+  RemoteFactory,
+} from "../types.ts";
 
 const require = createRequire(import.meta.url);
 useKeepAliveAgent();
+
+function loadRemote(): AlexaRemoteInstance {
+  const AlexaRemote = require("alexa-remote2") as new () => AlexaRemoteInstance;
+  return new AlexaRemote();
+}
 
 export class AlexaController {
   readonly commands: CommandQueue;
   private readonly log = logger("alexa");
   private readonly session: SessionFile;
+  private readonly createRemote: RemoteFactory;
+  private readonly timer = new ReconnectTimer();
   private remote?: AlexaRemoteInstance;
+  private amazonPage?: string;
   private current: AlexaState = { status: "logged-out" };
   private lastWarmAt = 0;
   private warmTimer?: NodeJS.Timeout;
 
-  constructor(sessionFile: string) {
+  constructor(sessionFile: string, createRemote: RemoteFactory = loadRemote) {
     this.session = new SessionFile(sessionFile);
+    this.createRemote = createRemote;
     this.commands = new CommandQueue((serial, command, value) =>
       this.sendNow(serial, command, value),
     );
@@ -95,12 +113,27 @@ export class AlexaController {
     this.lastWarmAt = Date.now();
     remote.checkAuthentication((authenticated, err) => {
       if (authenticated) remote.lastAuthCheck = Date.now();
-      else {
-        this.log.debug("login check failed", {
-          error: err ? redact(errorMessage(err)) : undefined,
-        });
-      }
+      else this.onAuthCheckFailed(authenticated, err);
     });
+  }
+
+  private onAuthCheckFailed(authenticated: false | null, err: unknown): void {
+    const error = err ? redact(errorMessage(err)) : undefined;
+    if (authenticated === null) {
+      this.log.debug("login check failed", { error });
+      return;
+    }
+    this.log.warn("Amazon no longer accepts the session, renewing", { error });
+    this.reconnect();
+  }
+
+  private reconnect(): void {
+    if (!this.amazonPage || !this.hasSession) return;
+    if (this.ready && Date.now() - this.commands.lastSentAt < REFRESH_QUIET_MS) {
+      this.timer.schedule(REFRESH_QUIET_MS, () => this.reconnect());
+      return;
+    }
+    this.connect(this.amazonPage, undefined);
   }
 
   private sendNow(serial: string, command: string, value: unknown): Promise<void> {
@@ -137,6 +170,7 @@ export class AlexaController {
   }
 
   shutdown(): void {
+    this.timer.cancel();
     clearInterval(this.warmTimer);
     this.warmTimer = undefined;
     const remote = this.remote;
@@ -158,38 +192,62 @@ export class AlexaController {
 
   private connect(amazonPage: string, proxy: LoginProxy | undefined): void {
     this.shutdown();
-    const AlexaRemote = require("alexa-remote2") as new () => AlexaRemoteInstance;
-    const remote = new AlexaRemote();
+    this.amazonPage = amazonPage;
+    const remote = this.createRemote();
     this.remote = remote;
-    const session = proxy ? undefined : this.session.load();
+    const interactive = Boolean(proxy);
+    const session = interactive ? undefined : this.session.load();
     this.setState({ status: "connecting" });
     remote.on("cookie", () => this.saveSession(remote));
     remote.init(remoteInitOptions(amazonPage, session, proxy, this.log), (err) => {
       if (remote !== this.remote) return;
-      if (err) this.onConnectError(err, proxy);
-      else this.onConnected(remote);
+      if (err) this.onConnectError(err, interactive);
+      else this.onConnected(remote, interactive);
     });
   }
 
-  private onConnectError(err: Error, proxy: LoginProxy | undefined): void {
+  private onConnectError(err: Error, interactive: boolean): void {
     const message = errorMessage(err);
+    if (interactive) this.onLoginError(message);
+    else this.onRenewalError(message);
+  }
+
+  private onLoginError(message: string): void {
     const login = LOGIN_URL_PATTERN.exec(message);
     if (login) {
       this.setState({ status: "waiting-for-login", loginUrl: `${login[1]}/` });
       return;
     }
-    this.log.warn("connect failed", { error: redact(message) });
+    this.log.warn("login failed", { error: redact(message) });
     this.shutdown();
+    this.setState({ status: "error", error: `Login failed: ${redact(message)}` });
+  }
+
+  private onRenewalError(message: string): void {
+    this.shutdown();
+    if (!this.hasSession) {
+      this.setState({
+        status: "error",
+        error: "The Amazon session is no longer valid. Sign in again.",
+      });
+      return;
+    }
+    const retryMs = this.timer.retry(() => this.reconnect());
+    const minutes = Math.round(retryMs / 60_000);
+    this.log.warn("session renewal failed", { error: redact(message), retryInMin: minutes });
     this.setState({
       status: "error",
-      error: proxy
-        ? `Login failed: ${redact(message)}`
-        : "The Amazon session is no longer valid. Sign in again.",
+      error: `Couldn't renew the Amazon session. Retrying in ${minutes} min; sign in again if this keeps failing.`,
     });
   }
 
-  private onConnected(remote: AlexaRemoteInstance): void {
+  private onConnected(remote: AlexaRemoteInstance, interactive: boolean): void {
     this.saveSession(remote);
+    this.timer.succeeded();
+    this.timer.schedule(SESSION_REFRESH_MS, () => this.reconnect());
+    this.log.info(interactive ? "signed in" : "session renewed", {
+      nextRenewal: new Date(Date.now() + SESSION_REFRESH_MS).toISOString(),
+    });
     this.setState({ status: "ready" });
     const devices = this.devices();
     this.log.info("devices", {

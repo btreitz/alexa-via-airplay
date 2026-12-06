@@ -111,12 +111,13 @@ Then open the AirPlay menu on your iPhone or Mac: your Echos are there. 🎉
 
 Start with **Diagnostics** in the web UI: it shows the startup checks, the public URL check and the last requests to the stream, each with the reason it was refused.
 
-| Problem                             | What to check                                                                                                                                           |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The Echo doesn't show up in AirPlay | The startup checks in Diagnostics; whether your iPhone is on the same network (VLANs need mDNS forwarding).                                             |
-| The Echo says "there was a problem" | The public URL check; whether the skill code is current (paste it again after changing the URL or rotating the secret).                                 |
-| The Echo doesn't start by itself    | The Amazon sign-in (sign in again if it expired); the invocation name in the skill must match the one in the web UI; the skill has the Echo's language. |
-| Refusals with `home-ip-mismatch`    | Your Echos reach the internet through another address (VPN, second line): turn off **Only serve this home's public IP** in Settings.                    |
+| Problem                             | What to check                                                                                                                                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Echo doesn't show up in AirPlay | The startup checks in Diagnostics; whether your iPhone is on the same network (VLANs need mDNS forwarding).                                                                                             |
+| The Echo says "there was a problem" | The public URL check; whether the skill code is current (paste it again after changing the URL or rotating the secret).                                                                                 |
+| The Echo doesn't start by itself    | The Amazon sign-in (sign in again if it expired); the invocation name in the skill must match the one in the web UI; the skill has the Echo's language.                                                 |
+| "Couldn't renew the Amazon session" | The bridge renews the Amazon sign-in every 4 days and retries by itself after network outages (after 1, 5 and 15 minutes, then hourly). Sign in again only if the Amazon step keeps showing this error. |
+| Refusals with `home-ip-mismatch`    | Your Echos reach the internet through another address (VPN, second line): turn off **Only serve this home's public IP** in Settings.                                                                    |
 
 ---
 

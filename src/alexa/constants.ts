@@ -6,6 +6,9 @@ export const MIN_VOLUME = 0;
 export const MAX_VOLUME = 100;
 export const HTTPS_KEEP_ALIVE_MS = 60_000;
 export const SESSION_FILE_MODE = 0o600;
+export const SESSION_REFRESH_MS = 4 * 24 * 60 * 60_000;
+export const RECONNECT_BACKOFF_MS = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000];
+export const REFRESH_QUIET_MS = 2 * 60_000;
 
 export const AMAZON_PAGES = [
   "amazon.com",
