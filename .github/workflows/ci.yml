@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   check:
-    name: Check
+    name: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.fork) && 'Check' || 'Check (runs on push)' }}
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -29,8 +30,8 @@ jobs:
       - run: pnpm check
 
   web:
-    name: Web build
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    name: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.fork) && 'Web build' || 'Web build (runs on push)' }}
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -47,8 +48,8 @@ jobs:
       - run: test -f web/out/index.html
 
   skill:
-    name: Skill on Node 16
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    name: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.fork) && 'Skill on Node 16' || 'Skill on Node 16 (runs on push)' }}
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -81,8 +82,8 @@ jobs:
           '
 
   docker:
-    name: Docker image
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    name: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.fork) && 'Docker image' || 'Docker image (runs on push)' }}
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
