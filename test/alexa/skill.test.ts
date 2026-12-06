@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import crypto from "node:crypto";
 import vm from "node:vm";
+import { Linter } from "eslint";
 import { verifyEventSignature, verifySignature } from "../../src/public/request/signing.ts";
 import { skillIndexJs } from "../../src/alexa/skill/index-js.ts";
 import { interactionModel } from "../../src/alexa/skill/interaction-model.ts";
@@ -61,6 +62,22 @@ function loadSkill(source: string, { fail = false } = {}) {
 }
 
 const context = { System: { device: { deviceId: "amzn1.ask.device.XYZAMUJQV4RH4RIXMV5" } } };
+
+function parseErrors(source: string): string[] {
+  const linter = new Linter({ configType: "flat" });
+  const config = [
+    { languageOptions: { ecmaVersion: 2017 as const, sourceType: "commonjs" as const } },
+  ];
+  return linter
+    .verify(source, config)
+    .filter((message) => message.fatal)
+    .map((message) => message.message);
+}
+
+test("generated skill code parses as ES2017", () => {
+  assert.deepEqual(parseErrors(skillIndexJs(options)), []);
+  assert.notDeepEqual(parseErrors("var a = b?.c;"), []);
+});
 
 test("generated skill code avoids syntax the console rejects", () => {
   const source = skillIndexJs(options);
