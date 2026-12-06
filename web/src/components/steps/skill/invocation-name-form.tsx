@@ -8,8 +8,15 @@ import { Input } from "@/components/ui/input";
 import { useBridge } from "@/hooks/use-bridge";
 import { useSyncedState } from "@/hooks/use-synced-state";
 import { api } from "@/lib/api";
+import { quotedList } from "@/lib/format";
 
-export function InvocationNameForm({ invocationName }: { invocationName: string }) {
+export function InvocationNameForm({
+  invocationName,
+  launchPhrases,
+}: {
+  invocationName: string;
+  launchPhrases: string[];
+}) {
   const { run } = useBridge();
   const [name, setName, form] = useSyncedState(invocationName);
 
@@ -41,8 +48,10 @@ export function InvocationNameForm({ invocationName }: { invocationName: string 
             </Button>
           </div>
           <FieldDescription>
-            Two or more words that no other skill uses. The bridge says &quot;open {invocationName}
-            &quot; to start the skill. After a change, paste the interaction model again.
+            Two or more words that no other skill uses, in the language of your Echos.
+            {launchPhrases.length > 0 &&
+              ` The bridge says ${quotedList(launchPhrases)} to start the skill.`}{" "}
+            After a change, paste the interaction model again.
           </FieldDescription>
         </Field>
       </form>

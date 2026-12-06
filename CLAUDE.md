@@ -37,18 +37,18 @@ and the security model.
 
 ## Layout
 
-| Path           | Contents                                                                          |
-| -------------- | --------------------------------------------------------------------------------- |
-| `src/airplay/` | Shairport receivers, MQTT events, PCM/MP3 pipeline, host checks, Avahi/NQPTP      |
-| `src/alexa/`   | Amazon control (`alexa-remote2`), device models, skill code and interaction model |
-| `src/bridge/`  | The `Bridge` class, receiver pool, sessions, volume sync, speaker tests           |
-| `src/public/`  | Public stream server, request signing, home-IP checks, public URL check           |
-| `src/state/`   | Persisted state, presets, validation, settings import/export                      |
-| `src/ui/`      | LAN HTTP server, router, API routes, static site with CSP                         |
-| `src/config/`  | Environment variables to `Config`                                                 |
-| `src/lib/`     | Small generic utilities (files, time, numbers, logging, supervised processes)     |
-| `test/`        | Node test runner tests, mirroring `src/`                                          |
-| `web/`         | Next.js 16 static export, shadcn/ui, Tailwind v4                                  |
+| Path           | Contents                                                                         |
+| -------------- | -------------------------------------------------------------------------------- |
+| `src/airplay/` | Shairport receivers, MQTT events, PCM/MP3 pipeline, host checks, Avahi/NQPTP     |
+| `src/alexa/`   | Amazon control (`alexa-remote2`), device models, languages, skill code and model |
+| `src/bridge/`  | The `Bridge` class, receiver pool, sessions, volume sync, speaker tests          |
+| `src/public/`  | Public stream server, request signing, home-IP checks, public URL check          |
+| `src/state/`   | Persisted state, presets, validation, settings import/export                     |
+| `src/ui/`      | LAN HTTP server, router, API routes, static site with CSP                        |
+| `src/config/`  | Environment variables to `Config`                                                |
+| `src/lib/`     | Small generic utilities (files, time, numbers, logging, supervised processes)    |
+| `test/`        | Node test runner tests, mirroring `src/`                                         |
+| `web/`         | Next.js 16 static export, shadcn/ui, Tailwind v4                                 |
 
 ## Commands
 

@@ -83,6 +83,8 @@ test("settings are validated", async () => {
   assert.equal((await put({ idleTimeoutSeconds: 5 })).status, 400);
   assert.equal((await put({ publicBaseUrl: "http://plain.example.com" })).status, 400);
   assert.equal((await put({ invocationName: "alexa" })).status, 400);
+  assert.equal((await put({ invocationName: "start my speaker" })).status, 400);
+  assert.equal((await put({ echoLocale: "xx-XX" })).status, 400);
   assert.equal(
     (
       await put({
@@ -103,6 +105,30 @@ test("skill files need the public URL and contain the signing secret", async () 
   const skill = await (await fetch(`${base}/api/skill`)).json();
   assert.match(skill.indexJs, new RegExp(bridge.store.get().signingSecret));
   assert.equal(skill.streamUrl, "https://airplay.example.com/play.mp3");
+  assert.deepEqual(
+    skill.languages.map((l: { locale: string; launchPhrase: string }) => [
+      l.locale,
+      l.launchPhrase,
+    ]),
+    [["en-US", "open my sound bridge"]],
+  );
+});
+
+test("the Echo language override changes the skill's language", async () => {
+  assert.equal((await put({ echoLocale: "de-DE" })).status, 200);
+  const skill = await (await fetch(`${base}/api/skill`)).json();
+  assert.deepEqual(
+    skill.languages.map((l: { locale: string; launchPhrase: string }) => [
+      l.locale,
+      l.launchPhrase,
+    ]),
+    [["de-DE", "öffne my sound bridge"]],
+  );
+  const status = await (await fetch(`${base}/api/status`)).json();
+  assert.equal(status.settings.echoLocale, "de-DE");
+  assert.deepEqual(status.skillLocales, ["de-DE"]);
+  assert.equal((await put({ echoLocale: null })).status, 200);
+  assert.equal(bridge.store.get().echoLocale, undefined);
 });
 
 test("rotating the secret changes it", async () => {

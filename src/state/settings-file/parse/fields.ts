@@ -11,6 +11,7 @@ import {
   isAmazonPage,
   isCatchUp,
   isPreset,
+  isSkillLocale,
   isValidIdleTimeout,
   isValidSigningSecret,
 } from "../../validation.ts";
@@ -39,6 +40,12 @@ export function parseInvocationName(raw: RawState, state: State, problems: Probl
     validateInvocationName(String(raw.invocationName)),
   );
   if (name) state.invocationName = name;
+}
+
+export function parseEchoLocale(raw: RawState, state: State, problems: ProblemList): void {
+  if (raw.echoLocale === undefined || raw.echoLocale === null) return;
+  if (isSkillLocale(raw.echoLocale)) state.echoLocale = raw.echoLocale;
+  else problems.add(`echoLocale: "${String(raw.echoLocale)}" is not an Alexa language`);
 }
 
 export function parsePublicUrl(raw: RawState, state: State, problems: ProblemList): void {
